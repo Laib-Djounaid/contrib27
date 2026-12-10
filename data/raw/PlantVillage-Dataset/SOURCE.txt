@@ -1,0 +1,3 @@
+PlantVillage (color images only), from github.com/spMohanty/PlantVillage-Dataset
+License: CC BY-SA 3.0 (README_HF.md of the source repo)
+Cite: Mohanty, Hughes, Salathe (2016) Front. Plant Sci. 7:1419, doi:10.3389/fpls.2016.01419; Hughes & Salathe arXiv:1511.08060
