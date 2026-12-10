@@ -1,0 +1,23 @@
+# Reduced plan: 15 runs x 2 seeds, DeiT-Ti, about 18-30 GPU-h on an RTX 3060-3090.
+base: base.yaml
+seeds: [0, 1]
+runs:
+  # baselines
+  - {name: vit,            mode: none}
+  - {name: bgmask,         mode: none, mask_background: true}
+  - {name: random50,       mode: random, keep: 0.5}
+  - {name: evit50,         mode: evit, keep: 0.5, evit_layer: 3}
+  # H1 - hard selection at keep=0.5: colour vs shape vs colour x shape
+  - {name: hard_colour,    mode: hard, prior: colour, keep: 0.5}
+  - {name: hard_shape,     mode: hard, prior: shape, keep: 0.5}
+  - {name: hard_cs,        mode: hard, prior: colour_shape, keep: 0.5}
+  - {name: hard_cs30,      mode: hard, prior: colour_shape, keep: 0.3}
+  # couleur "non verte" (règle) vs anomalie de couleur propre à chaque feuille (sans règle)
+  - {name: hard_anom,      mode: hard, prior: anomaly, keep: 0.5}
+  - {name: soft_anom,      mode: soft, prior: anomaly}
+  # H2/H3 - soft bias, learned gate, one rule per head
+  - {name: soft_colour,    mode: soft, prior: colour}
+  - {name: soft_shape,     mode: soft, prior: shape}
+  - {name: soft_cs,        mode: soft, prior: colour_shape}
+  - {name: gate_cs,        mode: gate, prior: colour_shape}
+  - {name: perhead,        mode: perhead}

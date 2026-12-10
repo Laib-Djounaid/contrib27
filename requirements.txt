@@ -1,0 +1,6 @@
+# Install torch FIRST for the faculty GPU (CUDA build), see README. Then: pip install -r requirements.txt
+timm>=1.0.9,<1.1
+opencv-python-headless>=4.9
+numpy>=1.24
+pillow>=10.0
+pyyaml>=6.0

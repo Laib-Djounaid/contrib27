@@ -1,0 +1,18 @@
+base: base.yaml
+splits_dir: data/splits_smoke
+arch: deit_tiny_patch16_224
+pretrained: false
+batch_size: 4
+workers: 0
+epochs: 1
+seeds: [0]
+runs:
+  - {name: vit,       mode: none}
+  - {name: random50,  mode: random, keep: 0.5}
+  - {name: evit50,    mode: evit, keep: 0.5}
+  - {name: hard_cs,   mode: hard, keep: 0.5}
+  - {name: soft_cs,   mode: soft}
+  - {name: soft_anom, mode: soft, prior: anomaly}
+  - {name: gate_cs,   mode: gate}
+  - {name: perhead,   mode: perhead}
+  - {name: bgmask,    mode: none, mask_background: true}
