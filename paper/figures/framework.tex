@@ -1,0 +1,46 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage[utf8]{inputenc}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\definecolor{cB}{HTML}{257de0}\definecolor{cO}{HTML}{f47230}\definecolor{cA}{HTML}{00b894}\definecolor{cY}{HTML}{f2a600}\definecolor{cG}{HTML}{7a7a7a}
+\begin{document}
+\begin{tikzpicture}[font=\sffamily\scriptsize, node distance=4mm and 7mm,
+  box/.style={draw=cG, rounded corners=2pt, align=center, inner sep=3pt, fill=white, minimum height=7mm},
+  rule/.style={box, minimum width=20mm, minimum height=5mm, inner sep=2pt},
+  arr/.style={-{Stealth[length=2mm]}, thick, cG}]
+% 1 knowledge base
+\node[rule, draw=cB, text=black] (r1) {couleur : non vert, saturé};
+\node[rule, draw=cO, below=1.5mm of r1] (r2) {fuseau / losange};
+\node[rule, draw=cO, below=1.5mm of r2] (r3) {cercle};
+\node[rule, draw=cO, below=1.5mm of r3] (r4) {anguleux};
+\node[rule, draw=cO, below=1.5mm of r4] (r5) {anneaux concentriques};
+\node[rule, draw=cY, below=1.5mm of r5] (r6) {anomalie de couleur};
+\begin{scope}[on background layer]
+\node[draw=cG, dashed, rounded corners, fit=(r1)(r6), inner sep=3pt] (kb) {};
+\end{scope}
+\node[above=1mm of kb, align=center] {\textbf{1. Base de règles}\\(phytopathologie, sources citées)};
+% 2 compiler
+\node[box, right=of kb, minimum width=24mm] (img) {image $224{\times}224$};
+\node[box, below=5mm of img, minimum width=24mm] (comp) {\textbf{2. Compilateur}\\opérateurs OpenCV\\sans apprentissage\\(CPU, ${\sim}$15 ms)};
+\node[box, below=5mm of comp, minimum width=24mm] (maps) {cartes a priori\\$14{\times}14$ par règle};
+\draw[arr] (kb.east) -- (comp.west);
+\draw[arr] (img) -- (comp); \draw[arr] (comp) -- (maps);
+% 3 injection
+\node[box, right=10mm of img, minimum width=30mm] (pe) {patch embedding (DeiT)};
+\node[box, below=3mm of pe, minimum width=30mm, draw=cA] (hard) {\textbf{dur} : top-$k$ patches};
+\node[box, below=1.5mm of hard, minimum width=30mm, draw=cA] (soft) {\textbf{doux} : $+\lambda_\ell \log(p+\epsilon)$\\sur les logits d'attention};
+\node[box, below=1.5mm of soft, minimum width=30mm, draw=cA] (gate) {\textbf{porte} $\lambda_{\ell,h}$ apprise\\ou \textbf{une règle / tête}};
+\node[box, below=3mm of gate, minimum width=30mm] (vit) {blocs Transformer $\to$ classe};
+\begin{scope}[on background layer]
+\node[draw=cG, dashed, rounded corners, fit=(hard)(gate), inner sep=3pt] (inj) {};
+\end{scope}
+\node[anchor=south east, inner sep=1pt] at (inj.north east) {\textbf{3. Injection}};
+\draw[arr] (img) -- (pe); \draw[arr] (pe) -- (hard);
+\draw[arr] (maps.east) -- (inj.west);
+\draw[arr] (gate) -- (vit);
+% 4 explanation & cost
+\node[box, right=8mm of soft, minimum width=26mm] (exp) {\textbf{4. Explication}\\règle dominante\\+ attention dans la lésion};
+\node[box, below=4mm of exp, minimum width=26mm] (cost) {\textbf{5. Coût}\\GMACs, latence méd./p95\\(GPU et Jetson)};
+\draw[arr] (vit.east) -| (cost.south);
+\draw[arr] (inj.east) -- (exp.west);
+\end{tikzpicture}
+\end{document}

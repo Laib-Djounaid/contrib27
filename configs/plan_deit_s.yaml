@@ -1,0 +1,15 @@
+# Generalisation across small ViTs: DeiT-S (22M, ImageNet-1k, distillation recipe). Same protocol, subset of runs, 1 seed.
+# python scripts/run_plan.py --config configs/plan_deit_s.yaml --out results_deit_s
+base: base.yaml
+arch: deit_small_patch16_224
+batch_size: 64
+seeds: [0]
+runs:
+  - {name: vit,         mode: none}
+  - {name: bgmask,      mode: none, mask_background: true}
+  - {name: random50,    mode: random, keep: 0.5}
+  - {name: hard_colour, mode: hard, prior: colour, keep: 0.5}
+  - {name: hard_cs,     mode: hard, prior: colour_shape, keep: 0.5}
+  - {name: soft_colour, mode: soft, prior: colour}
+  - {name: soft_cs,     mode: soft, prior: colour_shape}
+  - {name: soft_anom,   mode: soft, prior: anomaly}

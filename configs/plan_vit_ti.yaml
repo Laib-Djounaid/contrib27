@@ -1,0 +1,15 @@
+# Generalisation across small ViTs: ViT-Ti AugReg (5.7M, pre-entraine ImageNet-21k). Same protocol, subset of runs, 1 seed.
+# python scripts/run_plan.py --config configs/plan_vit_ti.yaml --out results_vit_ti
+base: base.yaml
+arch: vit_tiny_patch16_224
+batch_size: 128
+seeds: [0]
+runs:
+  - {name: vit,         mode: none}
+  - {name: bgmask,      mode: none, mask_background: true}
+  - {name: random50,    mode: random, keep: 0.5}
+  - {name: hard_colour, mode: hard, prior: colour, keep: 0.5}
+  - {name: hard_cs,     mode: hard, prior: colour_shape, keep: 0.5}
+  - {name: soft_colour, mode: soft, prior: colour}
+  - {name: soft_cs,     mode: soft, prior: colour_shape}
+  - {name: soft_anom,   mode: soft, prior: anomaly}

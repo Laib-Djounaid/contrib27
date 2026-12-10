@@ -32,7 +32,7 @@ Base de règles symptomatiques   ->   Compilateur d'a priori   ->   Injection da
 ```
 
 ### Questions de recherche
-- **QR1 (efficacité).** Guider le ViT par l'a priori permet-il de traiter **2 fois moins de patches** sans perte de précision, et mieux qu'une sélection au hasard ?
+- **QR1 (efficacité, question principale).** À calcul égal, la sélection guidée par la couleur fait-elle mieux que le hasard, qu'une **simple réduction de la résolution** et que ToMe, la méthode de référence de fusion de tokens ? On répond par une **courbe précision/calcul** et une latence bout-en-bout (a priori compris, calculé sur GPU).
 - **QR2 (robustesse).** L'a priori améliore-t-il la précision sur des images de terrain jamais vues (PlantDoc), au-delà d'une simple suppression du fond ?
 - **QR3 (sûreté).** Quand la règle échoue (oïdium, mosaïque), une injection « douce » protège-t-elle mieux qu'une sélection « dure » ?
 - **QR5 (règle ou anomalie).** Vaut-il mieux une règle experte (« tissu non vert ») ou une anomalie de couleur calculée par rapport à la feuille elle-même ? La seconde voit aussi le vert pâle des mosaïques et le blanc de l'oïdium.

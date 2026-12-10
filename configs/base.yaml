@@ -10,5 +10,6 @@ lr: 5.0e-4
 wd: 0.05
 warmup_frac: 0.05
 label_smoothing: 0.1
+gpu_prior: true                # colour prior computed on GPU inside the model (counted in latency)
 kb: {}                        # overrides of priors.DEFAULT_KB (fixed BEFORE locking the pre-registration)
 run_defaults: {prior: colour_shape, keep: 1.0, lam: 1.0, eps: 0.1}   # soft bias = lam*log(prior+eps)

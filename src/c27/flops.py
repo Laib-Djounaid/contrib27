@@ -13,4 +13,5 @@ def model_gmacs(model, num_classes):
     v = model.vit
     dim = v.embed_dim
     ratio = v.blocks[0].mlp.fc1.out_features / dim
-    return vit_macs(model.tokens_per_block(), dim, ratio, num_classes=num_classes) / 1e9
+    return vit_macs(model.tokens_per_block(), dim, ratio, n_patches=v.patch_embed.num_patches,
+                    patch=v.patch_embed.patch_size[0], num_classes=num_classes) / 1e9

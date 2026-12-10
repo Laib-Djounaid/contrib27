@@ -1,23 +1,28 @@
-# Reduced plan: 15 runs x 2 seeds, DeiT-Ti, about 18-30 GPU-h on an RTX 3060-3090.
+# Main plan (efficiency first). DeiT-Ti, 2 seeds. ~20 runs; runs that need no CPU prior load much faster.
+# Then: python scripts/sweep.py  (evaluation-only accuracy/compute curves, incl. training-free plug-ins on 'vit')
 base: base.yaml
 seeds: [0, 1]
 runs:
-  # baselines
+  # --- baselines and efficiency competitors ---
   - {name: vit,            mode: none}
   - {name: bgmask,         mode: none, mask_background: true}
+  - {name: lowres160,      mode: none, img_size: 160}             # 100 patches ~ keep 0.51, zero cost
+  - {name: lowres128,      mode: none, img_size: 128}             # 64 patches  ~ keep 0.33
   - {name: random50,       mode: random, keep: 0.5}
+  - {name: random30,       mode: random, keep: 0.3}
   - {name: evit50,         mode: evit, keep: 0.5, evit_layer: 3}
-  # H1 - hard selection at keep=0.5: colour vs shape vs colour x shape
+  - {name: tome16,         mode: tome, tome_r: 16}                # ToMe, 0.66 GMACs (keep 0.5 = 0.60)
+  # --- main method: colour prior (computed on GPU, counted in latency) ---
   - {name: hard_colour,    mode: hard, prior: colour, keep: 0.5}
+  - {name: hard_colour30,  mode: hard, prior: colour, keep: 0.3}
+  - {name: soft_colour,    mode: soft, prior: colour}
+  - {name: gate_colour,    mode: gate, prior: colour}
+  # --- framework ablations: shape, colour x shape, anomaly, one rule per head (CPU priors) ---
   - {name: hard_shape,     mode: hard, prior: shape, keep: 0.5}
   - {name: hard_cs,        mode: hard, prior: colour_shape, keep: 0.5}
   - {name: hard_cs30,      mode: hard, prior: colour_shape, keep: 0.3}
-  # couleur "non verte" (règle) vs anomalie de couleur propre à chaque feuille (sans règle)
   - {name: hard_anom,      mode: hard, prior: anomaly, keep: 0.5}
-  - {name: soft_anom,      mode: soft, prior: anomaly}
-  # H2/H3 - soft bias, learned gate, one rule per head
-  - {name: soft_colour,    mode: soft, prior: colour}
   - {name: soft_shape,     mode: soft, prior: shape}
   - {name: soft_cs,        mode: soft, prior: colour_shape}
-  - {name: gate_cs,        mode: gate, prior: colour_shape}
+  - {name: soft_anom,      mode: soft, prior: anomaly}
   - {name: perhead,        mode: perhead}

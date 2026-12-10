@@ -19,14 +19,14 @@ sys.path.insert(0, "src")
 from c27.data import MEAN, PRIOR_ORDER, STD, _center  # noqa: E402
 from c27.evaluate import load  # noqa: E402
 from c27.priors import SHAPE_RULES, compute_priors  # noqa: E402
+from c27.viz import overlay  # noqa: E402
 
 S = 224
 
 
 def heat(img, m):
     m = cv2.resize((m - m.min()) / (m.max() - m.min() + 1e-8), (S, S), interpolation=cv2.INTER_CUBIC)
-    h = cv2.applyColorMap((255 * np.clip(m, 0, 1)).astype(np.uint8), cv2.COLORMAP_JET)[..., ::-1]
-    return (0.5 * img + 0.5 * h).astype(np.uint8)
+    return overlay(img, m)  # single-hue sequential ramp (no rainbow)
 
 
 def kept(img, idx, g):
@@ -67,15 +67,15 @@ def main():
         if "mask" in r:
             msk = np.asarray(_center(Image.open(r["mask"]).convert("L"), S)) > 0
             lp = msk.reshape(g, 16, g, 16).mean((1, 3)).flatten() > 0
-            ov = img.copy(); ov[msk] = (0.4 * ov[msk] + 0.6 * np.array([255, 0, 255])).astype(np.uint8)
-            panels.append(label(ov, "lesion (PlantSeg)"))
+            ov = (0.35 * img + 0.65 * 255).astype(np.uint8); ov[msk] = img[msk]  # lesion kept, rest faded
+            panels.append(label(ov, "lesion annotee (PlantSeg)"))
         panels.append(label(heat(img, pri["colour_shape"]), f"prior | regle: {dom if pri[dom].sum() > 0 else 'aucune'}"))
         for c, (m, ck) in zip(a.ckpts, models):
             name = os.path.basename(os.path.dirname(c)); mode = ck["run"]["mode"]
             if mode in ("hard", "random"):
                 idx = m.kept_patches(x, p)[0].cpu().numpy(); panels.append(label(kept(img, idx, g), f"{name} (gardes)"))
                 if lp is not None: share[c].append(lp[idx].mean())
-            elif mode == "evit":
+            elif mode in ("evit", "tome") or ck["run"].get("img_size", S) != S:  # no per-patch map at 224
                 continue
             else:
                 att = m.attention_rollout(x, p)[0].cpu().numpy()

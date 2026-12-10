@@ -23,7 +23,9 @@ ALL_PRIORS = ("colour",) + SHAPE_RULES + ("shape", "colour_shape", "anomaly")
 
 DEFAULT_KB = {
     "exg_green": 0.05,      # normalised ExG above this AND hue in green_hue = healthy green tissue
-    "green_hue": (33, 95),  # OpenCV hue (0-179): yellow (chlorosis) < 33 < green < 95 ; brown/orange/yellow are NOT green
+    "green_hue": (33, 95),
+    "red_hue_wrap": 160,    # hue > 160 (magenta-red) also counts as non-green
+    "near_green_px": 31,    # lesion pixels must lie within this window of green tissue  # OpenCV hue (0-179): yellow (chlorosis) < 33 < green < 95 ; brown/orange/yellow are NOT green
     "min_sat": 0.15,        # HSV saturation below this and very bright/dark = background candidate
     "min_area_frac": 0.0004,
     "max_area_frac": 0.25,
@@ -54,12 +56,24 @@ def _leaf_and_lesion(img: np.ndarray, kb: dict) -> tuple[np.ndarray, np.ndarray]
     if cnts:
         big = [c for c in cnts if cv2.contourArea(c) > 0.02 * img.shape[0] * img.shape[1]] or [max(cnts, key=cv2.contourArea)]
         cv2.drawContours(leaf, big, -1, 1, thickness=cv2.FILLED)
-    # lesions are searched inside the filled (undilated) leaf: dilating first turned the leaf rim into a fake lesion
-    background_like = (sat < kb["min_sat"]) & ((val > 0.9) | (val < 0.1))
-    lesion = (leaf > 0) & (~green) & (~background_like)
+    # v2 (tuned on PlantSeg *train* masks only, Dec 2026): field photos break leaf segmentation, so lesions are
+    # "non-green, saturated, not dark/blown-out" pixels lying NEAR green tissue (excludes far soil/sky), no leaf fill.
+    hue = hsv[..., 0]
+    valid = (sat > kb["min_sat"]) & (val > 0.12) & (val < 0.97)
+    nongreen = (hue < hlo) | (hue > kb["red_hue_wrap"])
+    near = cv2.dilate(green_u8, np.ones((kb["near_green_px"], kb["near_green_px"]), np.uint8)).astype(bool)
+    lesion = nongreen & valid & near
     lesion = cv2.morphologyEx(lesion.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
     leaf = cv2.dilate(leaf, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
     return leaf.astype(bool), lesion
+
+
+def colour_score(img: np.ndarray, kb: dict) -> np.ndarray:
+    """Continuous symptom-colour score per pixel: non-green hue (yellow/brown/red) x saturation ramp."""
+    hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV).astype(np.float32)
+    h, s, v = hsv[..., 0], hsv[..., 1] / 255.0, hsv[..., 2] / 255.0
+    nongreen = (h < kb["green_hue"][0] + 5) | (h > kb["red_hue_wrap"])
+    return (nongreen * np.clip((s - 0.08) / 0.2, 0, 1) * (v > 0.1) * (v < 0.97)).astype(np.float32)
 
 
 def _rings_score(gray: np.ndarray, comp_mask: np.ndarray, cx: float, cy: float, rad: float, kb: dict) -> float:
@@ -121,7 +135,7 @@ def compute_priors(img: np.ndarray, patch: int = 16, kb: dict | None = None) -> 
     def pool(x):
         return x[: gh * patch, : gw * patch].reshape(gh, patch, gw, patch).mean(axis=(1, 3)).astype(np.float32)
 
-    out = {"colour": pool(lesion.astype(np.float32))}
+    out = {"colour": pool(colour_score(img, kb))}
     for r in SHAPE_RULES:
         out[r] = pool(maps[r])
     out["shape"] = np.max(np.stack([out[r] for r in SHAPE_RULES]), axis=0)

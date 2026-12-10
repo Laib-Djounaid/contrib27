@@ -3,8 +3,8 @@
 # "source" : références trouvées en déc. 2026 ; les DOI APS sont à ouvrir une fois pour confirmer avant soumission.
 colour:
   description: "tissu non vert, saturé, dans la feuille (chlorose, nécrose, pustules)"
-  operator: "NON vert (ExG normalisé <= exg_green OU teinte hors [33,95] OpenCV) ET non fond (saturation > min_sat ou valeur moyenne), dans la feuille remplie"
-  params: {exg_green: 0.05, green_hue: [33, 95], min_sat: 0.15}
+  operator: "score continu = teinte non verte (< 38 ou > 160, OpenCV) x rampe de saturation (0.08 -> 0.28), hors pixels très sombres/brûlés ; v2 réglée sur PlantSeg train (rappel@50 % = 65 %, hasard 50 %)"
+  params: {green_hue: [33, 95], red_hue_wrap: 160, min_sat: 0.15, near_green_px: 31}
   source: "Agrios G.N. (2005) Plant Pathology, 5th ed., Elsevier Academic Press, ISBN 978-0-12-044565-3 (chapitre sur les symptômes : chlorose, nécrose) — page à noter en bibliothèque"
 spindle:
   description: "lésion fusiforme / en losange, pointes aux extrémités"

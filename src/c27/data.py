@@ -43,10 +43,11 @@ def _center(img: Image.Image, size: int) -> Image.Image:
 
 class PlantSet(torch.utils.data.Dataset):
     def __init__(self, items, classes, train: bool, size: int = 224, patch: int = 16,
-                 mask_background: bool = False, kb: dict | None = None, seed: int = 0):
+                 mask_background: bool = False, kb: dict | None = None, seed: int = 0, need_priors: bool = True):
         self.items, self.cls = items, {c: i for i, c in enumerate(classes)}
         self.train, self.size, self.patch = train, size, patch
         self.mask_background = mask_background
+        self.need_priors = need_priors  # False: model needs no CPU prior (GPU colour prior or prior-free run) -> faster loading
         self.kb = {**DEFAULT_KB, **(kb or {})}
         self.seed = seed
 
@@ -65,11 +66,11 @@ class PlantSet(torch.utils.data.Dataset):
         else:
             img = _center(img, self.size)
         arr = np.asarray(img, dtype=np.uint8)
-        pri = compute_priors(arr, self.patch, self.kb)
+        pri = compute_priors(arr, self.patch, self.kb) if self.need_priors else None
         if self.mask_background:
             leaf, _ = _leaf_and_lesion(arr, self.kb)
             arr = arr * leaf[..., None].astype(np.uint8)
         x = (arr.astype(np.float32) / 255.0 - MEAN) / STD
         x = torch.from_numpy(x.transpose(2, 0, 1).copy())
-        p = torch.from_numpy(np.stack([pri[k] for k in PRIOR_ORDER]))
+        p = torch.from_numpy(np.stack([pri[k] for k in PRIOR_ORDER])) if pri is not None else torch.zeros(1)
         return x, p, self.cls[label]

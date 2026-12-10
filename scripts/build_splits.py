@@ -3,8 +3,9 @@
 train.csv / val.csv     PlantVillage color, stratified 85/15, seed 0  (model selection: val only)
 plantdoc_test.csv       PlantDoc test, labels mapped to PlantVillage names  -> SEALED hold-out
 plantdoc_train.csv      PlantDoc train, mapped -> NOT used for selection (reported as secondary OOD)
-plantseg.csv            path,mask pairs for the attention-in-lesion metric
-plantseg_ood.csv        PlantSeg images of PV-matched diseases (field photos) -> SEALED 2nd hold-out
+plantseg_dev.csv        PlantSeg 'Training' split (masks): prior diagnostics, may be inspected freely (never used for accuracy)
+plantseg.csv            PlantSeg val+test (path,mask): attention-in-lesion metric of the trained models
+plantseg_ood.csv        PlantSeg val+test of PV-matched diseases (field photos) -> SEALED 2nd hold-out
 """
 import csv
 import os
@@ -76,8 +77,10 @@ def main():
         sp = {"Training": "train", "Validation": "val", "Test": "test"}
         im = lambda r: os.path.join(RAW, "PlantSeg", "images", sp[r["Split"]], r["Name"])
         mk = lambda r: os.path.join(RAW, "PlantSeg", "annotations", sp[r["Split"]], r["Label file"])
-        write("plantseg.csv", [(im(r), mk(r)) for r in rows], ("path", "mask"))                     # lesion metric
-        write("plantseg_ood.csv", [(im(r), r["pv_class"]) for r in rows if r["pv_class"] in classes])  # SEALED 2nd field test
+        dev = [r for r in rows if r["Split"] == "Training"]; held = [r for r in rows if r["Split"] != "Training"]
+        write("plantseg_dev.csv", [(im(r), mk(r), r["pv_class"], r["Disease"]) for r in dev], ("path", "mask", "label", "disease"))  # free to inspect (prior diagnostics)
+        write("plantseg.csv", [(im(r), mk(r)) for r in held], ("path", "mask"))                         # lesion metric of trained models
+        write("plantseg_ood.csv", [(im(r), r["pv_class"]) for r in held if r["pv_class"] in classes])     # SEALED 2nd field test
 
 if __name__ == "__main__":
     main()

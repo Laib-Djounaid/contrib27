@@ -16,3 +16,7 @@ runs:
   - {name: gate_cs,   mode: gate}
   - {name: perhead,   mode: perhead}
   - {name: bgmask,    mode: none, mask_background: true}
+  - {name: tome13,    mode: tome, tome_r: 13}
+  - {name: lowres160, mode: none, img_size: 160}
+  - {name: hard_colour, mode: hard, prior: colour, keep: 0.5}
+  - {name: soft_colour, mode: soft, prior: colour}

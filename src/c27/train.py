@@ -10,7 +10,7 @@ import torch.nn.functional as F
 
 from .data import PlantSet, read_split
 from .flops import model_gmacs
-from .model import GuidedViT
+from .model import build
 from .utils import dump, load_cfg, seed_all
 
 
@@ -46,14 +46,14 @@ def main():
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     sd = cfg["splits_dir"]
     classes = [c.strip() for c in open(os.path.join(sd, "classes.txt"), encoding="utf-8") if c.strip()]
-    mk = dict(classes=classes, size=cfg["img_size"], mask_background=run.get("mask_background", False), kb=cfg.get("kb"))
+    model = build(cfg, run, len(classes)).to(dev)
+    mk = dict(classes=classes, size=run.get("img_size", cfg["img_size"]), mask_background=run.get("mask_background", False),
+              kb=cfg.get("kb"), need_priors=model.needs_cpu_priors())
     tr = PlantSet(read_split(os.path.join(sd, "train.csv")), train=True, seed=a.seed, **mk)
     va = PlantSet(read_split(os.path.join(sd, "val.csv")), train=False, **mk)
     dl = dict(batch_size=cfg["batch_size"], num_workers=cfg["workers"], pin_memory=True, persistent_workers=cfg["workers"] > 0)
     trl = torch.utils.data.DataLoader(tr, shuffle=True, drop_last=True, **dl)
     val = torch.utils.data.DataLoader(va, shuffle=False, **dl)
-    model = GuidedViT(cfg["arch"], len(classes), cfg.get("pretrained", True), run["mode"], run.get("prior", "colour_shape"),
-                      run.get("keep", 1.0), run.get("lam", 1.0), run.get("evit_layer", 3), run.get("eps", 0.1)).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=cfg["lr"], weight_decay=cfg["wd"])
     total = cfg["epochs"] * len(trl); warm = int(cfg.get("warmup_frac", 0.05) * total)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: (s + 1) / max(warm, 1) if s < warm else 0.5 * (1 + math.cos(math.pi * (s - warm) / max(total - warm, 1))))

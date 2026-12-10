@@ -31,6 +31,13 @@ python scripts/build_splits.py                            # lire la liste des do
 # 3. Runs de développement (validation PlantVillage uniquement). Reprise automatique si interrompu.
 python scripts/run_plan.py --config configs/plan_reduit.yaml
 python scripts/aggregate.py --split val                   # -> results/summary_val.md
+python scripts/sweep.py                                   # courbes précision/calcul (évaluation seule, ~1-2 h) : keep, ToMe, résolution, sans réentraînement
+python scripts/make_figures.py --split val                # F1-F6 + tables/val_main.tex (F6 = figure d'efficacité)
+
+# 3bis. Généralisation à d'autres petits ViT (H5, ~15-20 h GPU de plus ; à lancer après le plan principal)
+python scripts/run_plan.py --config configs/plan_vit_ti.yaml --out results_vit_ti
+python scripts/run_plan.py --config configs/plan_deit_s.yaml --out results_deit_s
+python scripts/make_figures.py --results results_deit_s --split val --out figures_deit_s --tables tables_deit_s
 
 # 4. Compléter prereg/PREREGISTRATION.md, puis verrouiller (irréversible)
 python scripts/lock_prereg.py                             # puis commit/tag ou dépôt OSF du fichier + LOCK
@@ -43,7 +50,16 @@ python scripts/aggregate.py --split sealed_plantseg       # PlantSeg   -> result
 Si la mémoire GPU manque, mettre `batch_size: 64` dans `configs/base.yaml` (avant le verrouillage).
 Pour un seul run : `PYTHONPATH=src python -m c27.train --config configs/plan_reduit.yaml --run hard_cs --seed 0`.
 
-## Cartes thermiques (figures de l'article)
+## Figures et tableaux de l'article
+```bash
+python scripts/prior_quality.py                       # F0 : cartes des règles + qualité des a priori (PlantSeg dev, sans GPU)
+python scripts/make_figures.py --split val            # F1 précision/GMACs, F2 ablation, F3 par classe, F4 lésion, F5 courbes + tables/val_main.tex
+python scripts/make_figures.py --split sealed         # idem sur PlantDoc (après ouverture)
+python scripts/make_figures.py --split sealed_plantseg
+```
+Le schéma du framework est dans `paper/figures/framework.tex`, à compiler avec pdflatex.
+
+## Cartes thermiques (attention dans la lésion)
 ```bash
 python scripts/make_heatmaps.py --ckpts results/vit_s0/best.pt results/soft_cs_s0/best.pt results/soft_anom_s0/best.pt results/hard_cs_s0/best.pt --csv data/splits/plantseg.csv --n 16 --out figures/heatmaps
 ```
